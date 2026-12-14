@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  />
+
+  <title>FIP - iPhone GPS Test</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 600px;
+      margin: 30px auto;
+      padding: 20px;
+    }
+
+    button {
+      padding: 12px 20px;
+      margin: 8px 5px 8px 0;
+      cursor: pointer;
+    }
+
+    .data {
+      background: #f3f6fa;
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 15px;
+    }
+
+    .data p {
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h2>Fleet Intelligence Platform</h2>
+  <h3>iPhone GPS Test</h3>
+
+  <button id="startBtn">
+    Start GPS Tracking
+  </button>
+
+  <button id="stopBtn">
+    Stop Tracking
+  </button>
+
+  <div class="data">
+
+    <p>Status: <span id="status">Not started</span></p>
+
+    <p>Latitude: <span id="latitude">--</span></p>
+
+    <p>Longitude: <span id="longitude">--</span></p>
+
+    <p>Accuracy: <span id="accuracy">--</span></p>
+
+    <p>Speed: <span id="speed">--</span></p>
+
+    <p>Heading: <span id="heading">--</span></p>
+
+    <p>Timestamp: <span id="timestamp">--</span></p>
+
+    <p>Readings: <span id="count">0</span></p>
+
+  </div>
+
+  <script>
+    let watchId = null;
+    let readingCount = 0;
+
+    const update = (id, value) => {
+      document.getElementById(id).textContent = value;
+    };
+
+    document.getElementById("startBtn")
+      .addEventListener("click", () => {
+
+        if (!window.isSecureContext) {
+          update(
+            "status",
+            "HTTPS is required for iPhone GPS access."
+          );
+          return;
+        }
+
+        if (!navigator.geolocation) {
+          update("status", "Geolocation unavailable");
+          return;
+        }
+
+        if (watchId !== null) {
+          return;
+        }
+
+        update("status", "Waiting for GPS permission...");
+
+        watchId = navigator.geolocation.watchPosition(
+
+          (position) => {
+
+            const coords = position.coords;
+
+            readingCount++;
+
+            update("status", "GPS Active");
+
+            update("latitude", coords.latitude);
+
+            update("longitude", coords.longitude);
+
+            update(
+              "accuracy",
+              coords.accuracy + " meters"
+            );
+
+            update(
+              "speed",
+              coords.speed === null
+                ? "Unavailable"
+                : (coords.speed * 2.236936).toFixed(2) + " mph"
+            );
+
+            update(
+              "heading",
+              coords.heading === null
+                ? "Unavailable"
+                : coords.heading + " degrees"
+            );
+
+            update(
+              "timestamp",
+              new Date(position.timestamp).toLocaleString()
+            );
+
+            update("count", readingCount);
+
+          },
+
+          (error) => {
+            update(
+              "status",
+              "GPS Error " + error.code + ": " + error.message
+            );
+          },
+
+          {
+            enableHighAccuracy: true,
+            maximumAge: 0,
+            timeout: 15000
+          }
+
+        );
+
+      });
+
+    document.getElementById("stopBtn")
+      .addEventListener("click", () => {
+
+        if (watchId !== null) {
+          navigator.geolocation.clearWatch(watchId);
+          watchId = null;
+        }
+
+        update("status", "Tracking stopped");
+
+      });
+  </script>
+
+</body>
+</html>
